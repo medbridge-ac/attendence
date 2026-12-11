@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f6fb">
+<title>MED Bridge Academy | Attendance</title>
+<meta name="claude:search" content="A student attendance sheet for Med Bridge Academy. Pick a date, mark each student Present, Absent or Leave, search by name or roll, add students and download a CSV. Works like a simple classroom roll-call or attendance tracker.">
+<style>
+:root{--bg:#f5f6fb;--ink:#20232b;--muted:#7b808b;--green:#4caf50;--red:#f44336;--yellow:#ffbf24;--blue:#4055ad;--card:#fff;--line:#dfe2eb;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161c;--ink:#eceef3;--muted:#9aa0ac;--card:#1e2129;--line:#343845}}
+:root[data-theme="dark"]{--bg:#14161c;--ink:#eceef3;--muted:#9aa0ac;--card:#1e2129;--line:#343845}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif;color:var(--ink)}
+header{padding:24px 18px 15px;text-align:center;background:var(--card)}header h1{font-size:23px;margin:0 0 5px}header p{margin:0;color:var(--muted);font-size:13px}
+main{max-width:760px;margin:auto;padding:16px 14px 90px}.datebar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 20px}
+.datebar button{border:0;background:transparent;font-size:28px;color:var(--muted);padding:4px 10px;cursor:pointer}
+input,button{font:inherit}.datebar input{border:1px solid var(--line);border-radius:30px;padding:12px 14px;background:var(--card);color:var(--ink);font-weight:700;text-align:center;min-width:0;max-width:230px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:20px}
+.stat{border-radius:17px;padding:13px 5px;text-align:center;border:1px solid;font-weight:700}.stat strong{display:block;font-size:25px}.stat span{font-size:12px;color:#727782}
+.present{color:#2e7d32;background:#e7f3eb;border-color:#c8e2d1}.absent{color:#c62828;background:#fae8e9;border-color:#f2c8cb}.leave{color:#a87800;background:#fff6df;border-color:#f4e4b2}.unmarked{color:#6b6f78;background:#f0f1f4;border-color:#dfe1e6}
+.toolbar{display:flex;gap:8px;margin:0 0 14px}.toolbar input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:11px;background:var(--card);color:var(--ink)}.toolbar button,.addrow button{border:0;border-radius:12px;background:var(--blue);color:#fff;padding:10px 13px;font-weight:650}
+.student{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:22px;padding:13px;margin:0 0 12px;box-shadow:0 2px 12px #25283510}
+.avatar{width:58px;height:58px;flex:0 0 58px;border-radius:50%;display:grid;place-items:center;background:#eef0fa;color:var(--blue);font-size:22px;font-weight:800}
+.info{flex:1;min-width:0}.info b{display:block;font-size:17px;overflow-wrap:anywhere}.info small{color:var(--muted);font-size:14px}
+.actions{display:flex;gap:7px}.mark{width:43px;height:43px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--muted);font-weight:800;cursor:pointer}.mark.active.P{background:var(--green);color:#fff;border-color:var(--green)}.mark.active.A{background:var(--red);color:#fff;border-color:var(--red)}.mark.active.L{background:var(--yellow);color:#fff;border-color:var(--yellow)}
+.addrow{display:flex;gap:8px;margin-top:18px}.addrow input{width:50%;min-width:0;border:1px solid var(--line);border-radius:12px;padding:11px;background:var(--card);color:var(--ink)}
+.footer{text-align:center;color:var(--muted);font-size:12px;padding:18px}
+@media(max-width:430px){.stats{gap:6px}.stat{padding:10px 2px}.stat strong{font-size:22px}.stat span{font-size:11px}.student{gap:8px;padding:11px}.avatar{width:48px;height:48px;flex-basis:48px}.mark{width:38px;height:38px}.actions{gap:5px}.info b{font-size:15px}.info small{font-size:12px}}
+</style>
+</head>
+<body>
+<header><h1>MED Bridge Academy</h1><p>Student Attendance Sheet</p></header>
+<main>
+ <div class="datebar"><button id="prev" aria-label="আগের দিন">‹</button><input id="date" type="date"><button id="next" aria-label="পরের দিন">›</button></div>
+ <section class="stats">
+  <div class="stat present"><strong id="pCount">0</strong><span>Present</span></div>
+  <div class="stat absent"><strong id="aCount">0</strong><span>Absent</span></div>
+  <div class="stat leave"><strong id="lCount">0</strong><span>Leave</span></div>
+  <div class="stat unmarked"><strong id="uCount">0</strong><span>Unmarked</span></div>
+ </section>
+ <div class="toolbar"><input id="search" placeholder="শিক্ষার্থীর নাম বা রোল খুঁজুন"><button id="export">CSV ডাউনলোড</button></div>
+ <div id="students"></div>
+ <form class="addrow" id="addForm"><input id="name" placeholder="শিক্ষার্থীর নাম" required><input id="roll" placeholder="রোল" required><button type="submit">যোগ করুন</button></form>
+ <div class="footer">হাজিরার তথ্য এই ডিভাইসের ব্রাউজারে সংরক্ষিত থাকবে।</div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const today=new Date(); const iso=d=>{const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,10)};
+$('#date').value=iso(today);
+function load(k,fb){try{const v=localStorage.getItem(k);return v?JSON.parse(v):fb}catch(e){return fb}}
+let students=load('mba_students',null)||[
+ {id:1,name:'Abdullah',roll:'1'},{id:2,name:'Abid',roll:'8'},{id:3,name:'Alif',roll:'20'},
+ {id:4,name:'Bayzid',roll:'19'},{id:5,name:'Billal',roll:'02'},{id:6,name:'Hamza',roll:'03'}
+];
+let records=load('mba_records',{});
+function save(){try{localStorage.setItem('mba_students',JSON.stringify(students));localStorage.setItem('mba_records',JSON.stringify(records))}catch(e){}}
+function current(){return records[$('#date').value]||(records[$('#date').value]={})}
+function render(){
+ const q=$('#search').value.trim().toLowerCase(), day=current();
+ let counts={P:0,A:0,L:0};students.forEach(s=>{if(counts[day[s.id]]!==undefined)counts[day[s.id]]++});
+ $('#pCount').textContent=counts.P;$('#aCount').textContent=counts.A;$('#lCount').textContent=counts.L;$('#uCount').textContent=students.length-counts.P-counts.A-counts.L;
+ $('#students').innerHTML='';
+ students.filter(s=>(s.name+' '+s.roll).toLowerCase().includes(q)).forEach(s=>{
+  const card=document.createElement('div');card.className='student';
+  const avatar=document.createElement('div');avatar.className='avatar';avatar.textContent=s.name.trim().charAt(0).toUpperCase();
+  const info=document.createElement('div');info.className='info';
+  const b=document.createElement('b');b.textContent=s.name;const sm=document.createElement('small');sm.textContent='Roll: '+s.roll;info.append(b,sm);
+  const actions=document.createElement('div');actions.className='actions';
+  [['P','P'],['A','A'],['L','L']].forEach(([key,label])=>{const btn=document.createElement('button');btn.type='button';btn.className='mark '+key+(day[s.id]===key?' active':'');btn.textContent=label;btn.title=key==='P'?'Present':key==='A'?'Absent':'Leave';btn.onclick=()=>{if(day[s.id]===key)delete day[s.id];else day[s.id]=key;save();render()};actions.append(btn)});
+  card.append(avatar,info,actions);$('#students').append(card);
+ });
+}
+$('#date').addEventListener('change',render);
+$('#prev').onclick=()=>{let d=new Date($('#date').value+'T12:00:00');d.setDate(d.getDate()-1);$('#date').value=iso(d);render()};
+$('#next').onclick=()=>{let d=new Date($('#date').value+'T12:00:00');d.setDate(d.getDate()+1);$('#date').value=iso(d);render()};
+$('#search').oninput=render;
+$('#addForm').onsubmit=e=>{e.preventDefault();const name=$('#name').value.trim(),roll=$('#roll').value.trim();if(!name||!roll)return;students.push({id:Date.now(),name,roll});save();$('#name').value='';$('#roll').value='';render()};
+$('#export').onclick=()=>{const date=$('#date').value,day=current();const rows=[['Name','Roll','Status'],...students.map(s=>[s.name,s.roll,day[s.id]||'Unmarked'])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\n');const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='MED-Bridge-Attendance-'+date+'.csv';a.click();URL.revokeObjectURL(a.href)};
+render();
+</script>
+</body>
+</html>
